@@ -1,0 +1,115 @@
+#include "raylib.h"
+
+const int CELL = 40, WIDTH = 20, HEIGHT = 10;
+
+int headX, headY, foodX, foodY, length, score;
+int tailX[200], tailY[200];
+int dx, dy;        // direction of movement
+int faceX, faceY;  // direction the eyes look
+bool gameOver;
+
+void placeFood() {
+    bool onSnake;
+    do {
+        foodX = GetRandomValue(1, WIDTH - 2);
+        foodY = GetRandomValue(1, HEIGHT - 2);
+        onSnake = (foodX == headX && foodY == headY);
+        for (int k = 0; k < length; k++)
+            if (tailX[k] == foodX && tailY[k] == foodY) onSnake = true;
+    } while (onSnake);
+}
+
+void reset() {
+    headX = WIDTH / 2;  headY = HEIGHT / 2;
+    length = 0;  score = 0;
+    dx = 0;  dy = 0;
+    faceX = 1;  faceY = 0;
+    gameOver = false;
+    placeFood();
+}
+
+// pixel position of the middle of a cell
+int mid(int cell) { return cell * CELL + CELL / 2; }
+
+int main() {
+    InitWindow(WIDTH * CELL, HEIGHT * CELL, "Snake");
+    SetTargetFPS(60);
+    reset();
+
+    float timer = 0;
+    int nextX = 0, nextY = 0;
+    bool paused = false;
+
+    while (!WindowShouldClose()) {
+        // 1. keys (no turning straight back into yourself)
+        if (IsKeyPressed(KEY_SPACE)) paused = !paused;
+        if (IsKeyPressed(KEY_W) && !(length > 0 && dy == 1))  { nextX = 0;  nextY = -1; }
+        if (IsKeyPressed(KEY_S) && !(length > 0 && dy == -1)) { nextX = 0;  nextY = 1; }
+        if (IsKeyPressed(KEY_A) && !(length > 0 && dx == 1))  { nextX = -1; nextY = 0; }
+        if (IsKeyPressed(KEY_D) && !(length > 0 && dx == -1)) { nextX = 1;  nextY = 0; }
+
+        if (gameOver && IsKeyPressed(KEY_R)) {
+            reset();
+            nextX = 0;  nextY = 0;
+            paused = false;
+        }
+
+        // 2. move every 0.18 seconds
+        timer += GetFrameTime();
+        if (!paused && !gameOver && timer >= 0.3f && (nextX != 0 || nextY != 0)) { {
+            timer = 0;
+            dx = nextX;  dy = nextY;
+            faceX = dx;  faceY = dy;
+
+            bool ate = (headX + dx == foodX && headY + dy == foodY);
+            if (ate) { length++; score++; }
+
+            for (int k = length - 1; k >= 1; k--) {
+                tailX[k] = tailX[k - 1];
+                tailY[k] = tailY[k - 1];
+            }
+            tailX[0] = headX;  tailY[0] = headY;
+            headX += dx;  headY += dy;
+
+            if (headX == 0 || headX == WIDTH - 1 || headY == 0 || headY == HEIGHT - 1)
+                gameOver = true;
+            for (int k = 0; k < length; k++)
+                if (tailX[k] == headX && tailY[k] == headY) gameOver = true;
+
+            if (ate) {
+                if (length + 1 < (WIDTH - 2) * (HEIGHT - 2)) placeFood();
+                else gameOver = true;  // board is full
+            }
+        }
+
+        // 3. draw
+        BeginDrawing();
+        ClearBackground(BROWN);  // wall colour
+        DrawRectangle(CELL, CELL, (WIDTH - 2) * CELL, (HEIGHT - 2) * CELL, BLACK);
+
+        DrawCircle(mid(foodX), mid(foodY), CELL * 0.35f, RED);  // apple
+
+        for (int k = length - 1; k >= 0; k--)
+            DrawCircle(mid(tailX[k]), mid(tailY[k]), CELL * 0.45f, LIME);
+
+        int x = mid(headX), y = mid(headY);
+        DrawLine(x, y, x + faceX * 32, y + faceY * 32, RED);  // tongue
+        DrawCircle(x, y, CELL * 0.5f, GREEN);                 // head
+        for (int side = -1; side <= 1; side += 2) {           // two eyes
+            int ex = x + faceX * 7 - faceY * side * 9;
+            int ey = y + faceY * 7 + faceX * side * 9;
+            DrawCircle(ex, ey, 5, WHITE);
+            DrawCircle(ex, ey, 2, BLACK);
+        }
+
+        DrawText(TextFormat("Score: %i", score), 10, 10, 24, WHITE);
+        if (paused && !gameOver)
+            DrawText("PAUSED", 320, 180, 40, WHITE);
+        if (gameOver)
+            DrawText("GAME OVER - press R", 180, 180, 40, WHITE);
+        EndDrawing();
+    }
+
+    CloseWindow();
+    return 0;
+}
