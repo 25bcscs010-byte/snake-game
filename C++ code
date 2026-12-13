@@ -1,0 +1,74 @@
+
+#include <iostream>
+#include<cstdlib>
+#include<ctime>
+using namespace std;
+int main(){
+    int i;
+    int score = 0;
+    int headX, headY, foodX, foodY;
+    int tailX[100] = {0}, tailY[100] = {0}; 
+    int length = 0;
+    char key;
+    srand(time(0));
+    headX = rand() % 18 + 1;
+    headY = rand() % 8 + 1;
+     foodX = rand() % 18 + 1;
+     foodY = rand() % 8 + 1;
+    while(key != 'q'){
+        
+    for(i=0;i<10;i++){
+        for(int j=0;j<20;j++){
+             bool isBody = false;
+                for(int k=0;k<length;k++){
+                    if(tailX[k]==j && tailY[k]==i){
+                        isBody = true;
+                    }
+                }
+            if(j==0 || j==19 || i==0 || i==9){
+                cout<<"#";
+            }
+                else if(j==headX && i==headY){
+                    cout<<"0";
+                }
+                    else if(j==foodX && i==foodY){
+                        cout<<"*";
+                    }
+                        else if (isBody) {
+                            cout<<"o";
+                        }
+            else{
+       cout<<" ";
+            }
+        }
+         cout<<"\n";
+    }
+       for(int k=length-1;k>=1;k--){
+         tailX[k] = tailX[k-1];
+         tailY[k] = tailY[k-1];
+                       }
+        tailX[0] = headX;
+        tailY[0] = headY;
+            cout<<"Enter key: ";
+            cin>>key;
+            if(key == 'd') headX+=1;
+            if(key == 'a') headX-=1;
+            if(key == 's') headY+=1;
+            if(key == 'w') headY-=1;
+
+        if(headX == foodX && headY == foodY){
+            score++;
+            length++;
+            foodX = rand() % 18 + 1;
+            foodY = rand() %  8 + 1;
+            cout<<"Score is: "<<score;
+            cout<<"\n";
+        }
+        if(headX == 19 || headX == 0 || headY == 9 || headY == 0){
+            cout<<"Game over";
+            break;
+        }
+    }
+
+    return 0;
+}
